@@ -1,0 +1,12 @@
+# === DATA SENSITIF — JANGAN PUBLISH ===
+# File Excel/CSV (data karyawan, penjualan, dll) tidak boleh masuk repo publik
+*.xlsx
+*.xls
+*.csv
+master-data.json
+
+# === Dev / tooling ===
+node_modules/
+.claude/
+*.log
+.DS_Store
