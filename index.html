@@ -536,7 +536,10 @@ function applyFilter(){
     <td class="thp">${fmt(sum('thp'))}</td></tr>`;
   $('stats').innerHTML = renderStats(rows, lastResult.meta, $('filterOutlet').value);
 }
-['search','filterOutlet','onlyActive'].forEach(id=>$(id).addEventListener('input',applyFilter));
+['search','filterOutlet','onlyActive'].forEach(id=>{
+  const el=$(id);
+  ['input','change'].forEach(evt=>el.addEventListener(evt,applyFilter));
+});
 
 /* ====== EXPORT ====== */
 $('export').addEventListener('click',()=>{
