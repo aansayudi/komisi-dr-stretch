@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Komisi Dr. Stretch</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+  :root{
+    --bg1:#161616; --bg2:#242424; --panel:#202020; --panel2:#262626;
+    --border:#363636; --muted:#9a9a9a; --text:#f2f2f2;
+    --red:#E2342B; --red2:#ff5a4d; --red-soft:rgba(226,52,43,.12);
+    --green:#37b86a;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;
+    background:linear-gradient(160deg,var(--bg1),var(--bg2));
+    color:var(--text);min-height:100vh;
+  }
+  /* NAVBAR */
+  .navbar{
+    background:#0e0e0e;border-bottom:1px solid var(--border);
+    padding:.9rem 2rem;display:flex;align-items:center;justify-content:space-between;
+    position:sticky;top:0;z-index:50;
+  }
+  .brand{display:flex;align-items:center;gap:.85rem}
+  .logo{font-style:italic;font-weight:800;font-size:1.6rem;letter-spacing:-.5px;line-height:1}
+  .logo .dr{color:#fff}.logo .st{color:#fff}
+  .logo-wrap{display:flex;flex-direction:column;gap:2px}
+  .logo-underline{height:3px;width:70px;background:var(--red);border-radius:2px}
+  .logo-sub{font-size:.6rem;letter-spacing:2px;color:var(--muted);font-style:normal;font-weight:600}
+  .nav-tag{
+    font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:1px;
+    color:var(--red2);border:1px solid var(--red);border-radius:20px;padding:.3rem .8rem;
+  }
+  /* LAYOUT */
+  .container{max-width:1280px;margin:0 auto;padding:2.2rem 1.6rem 4rem}
+  .hero{text-align:center;margin-bottom:2rem}
+  .hero h1{font-size:2.1rem;font-weight:800;font-style:italic;letter-spacing:-.5px}
+  .hero h1 .accent{color:var(--red2)}
+  .hero p{color:var(--muted);margin-top:.4rem;font-size:1rem}
+
+  .grid{display:grid;grid-template-columns:340px 1fr;gap:1.4rem;align-items:start}
+  .card{
+    background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:1.4rem;
+  }
+  .card h2{font-size:1.05rem;margin-bottom:1rem;display:flex;align-items:center;gap:.5rem}
+  .card h2 .dot{width:8px;height:8px;border-radius:50%;background:var(--red)}
+
+  /* UPLOAD */
+  .drop{
+    border:2px dashed var(--red);border-radius:12px;padding:1.6rem 1rem;text-align:center;
+    cursor:pointer;transition:.25s;background:var(--red-soft);
+  }
+  .drop:hover,.drop.drag{background:rgba(226,52,43,.2);border-color:var(--red2)}
+  .drop .ic{font-size:2.2rem}
+  .drop p{color:var(--muted);font-size:.9rem;margin-top:.5rem}
+  .drop .hl{color:var(--red2);font-weight:700}
+  .filepill{
+    margin-top:.8rem;font-size:.82rem;background:var(--red-soft);border:1px solid var(--border);
+    border-radius:8px;padding:.6rem .8rem;color:var(--text);display:none
+  }
+  .filepill.show{display:block}
+  .filepill .ok{color:var(--green);font-weight:700}
+  .filepill .err{color:var(--red2);font-weight:700}
+
+  /* PARAMS */
+  .params{margin-top:1.3rem}
+  .field{margin-bottom:.85rem}
+  .field label{display:block;font-size:.78rem;color:var(--muted);margin-bottom:.3rem;font-weight:600}
+  .field input{
+    width:100%;background:#171717;border:1px solid var(--border);border-radius:8px;
+    color:var(--text);padding:.55rem .7rem;font-size:.9rem;outline:none;transition:.2s
+  }
+  .field input:focus{border-color:var(--red)}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:.6rem}
+  .row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:.5rem}
+  .hint{font-size:.68rem;color:#6f6f6f;margin-top:.25rem}
+  .subhead{font-size:.74rem;text-transform:uppercase;letter-spacing:1px;color:var(--red2);
+    font-weight:700;margin:1.1rem 0 .6rem;border-top:1px solid var(--border);padding-top:.9rem}
+
+  .btn{
+    border:none;border-radius:10px;font-size:.92rem;font-weight:700;cursor:pointer;
+    padding:.8rem 1rem;width:100%;transition:.2s;margin-top:.4rem
+  }
+  .btn-primary{background:linear-gradient(135deg,var(--red),var(--red2));color:#fff}
+  .btn-primary:hover{transform:translateY(-1px);box-shadow:0 8px 22px rgba(226,52,43,.35)}
+  .btn-primary:disabled{opacity:.45;cursor:not-allowed;transform:none;box-shadow:none}
+  .btn-ghost{background:transparent;border:1px solid var(--border);color:var(--muted)}
+  .btn-ghost:hover{border-color:var(--red);color:var(--text)}
+
+  /* RESULTS */
+  .empty{text-align:center;color:var(--muted);padding:4rem 1rem}
+  .empty .ic{font-size:3rem;opacity:.6}
+  .empty p{margin-top:.8rem}
+
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:.8rem;margin-bottom:1.2rem}
+  .stat{background:var(--panel2);border:1px solid var(--border);border-radius:12px;padding:.9rem 1rem}
+  .stat .l{font-size:.72rem;color:var(--muted);text-transform:uppercase;letter-spacing:.5px}
+  .stat .v{font-size:1.15rem;font-weight:800;margin-top:.25rem}
+  .stat .v.red{color:var(--red2)}
+
+  .toolbar{display:flex;gap:.6rem;flex-wrap:wrap;align-items:center;margin-bottom:.9rem}
+  .toolbar input[type=text]{
+    flex:1;min-width:160px;background:#171717;border:1px solid var(--border);border-radius:8px;
+    color:var(--text);padding:.55rem .7rem;font-size:.86rem;outline:none
+  }
+  .toolbar input:focus{border-color:var(--red)}
+  .toolbar select{background:#171717;border:1px solid var(--border);border-radius:8px;color:var(--text);
+    padding:.55rem .6rem;font-size:.84rem;outline:none}
+  .btn-sm{width:auto;padding:.55rem .9rem;margin:0;font-size:.82rem}
+  .chk{display:flex;align-items:center;gap:.4rem;font-size:.82rem;color:var(--muted);cursor:pointer;user-select:none}
+
+  .tablewrap{overflow:auto;border:1px solid var(--border);border-radius:12px;max-height:560px}
+  table{width:100%;border-collapse:collapse;font-size:.84rem;white-space:nowrap}
+  th,td{padding:.6rem .8rem;text-align:right;border-bottom:1px solid var(--border)}
+  th:first-child,td:first-child,th:nth-child(2),td:nth-child(2),th:nth-child(3),td:nth-child(3){text-align:left}
+  thead th{position:sticky;top:0;background:#1a1a1a;color:var(--red2);font-weight:700;
+    text-transform:uppercase;font-size:.7rem;letter-spacing:.5px;z-index:2}
+  tbody tr:hover{background:rgba(226,52,43,.06)}
+  tbody td .muted{color:var(--muted)}
+  .thp{color:var(--green);font-weight:800}
+  tfoot td{background:#1a1a1a;font-weight:800;border-top:2px solid var(--red);position:sticky;bottom:0}
+  .badge{font-size:.66rem;padding:.12rem .45rem;border-radius:20px;border:1px solid var(--border);color:var(--muted)}
+  .zero{opacity:.45}
+
+  .vipbox{margin-top:1.2rem;background:var(--panel2);border:1px solid var(--border);border-radius:12px;padding:1rem 1.2rem}
+  .vipbox h3{font-size:.82rem;text-transform:uppercase;letter-spacing:1px;color:var(--red2);margin-bottom:.7rem}
+  .viprow{display:flex;justify-content:space-between;font-size:.84rem;padding:.35rem 0;border-bottom:1px dashed var(--border)}
+  .viprow:last-child{border-bottom:none}
+
+  .note{font-size:.74rem;color:#7c7c7c;margin-top:1rem;line-height:1.5}
+  footer{text-align:center;color:#555;font-size:.76rem;margin-top:2.5rem}
+  @media(max-width:920px){.grid{grid-template-columns:1fr}.stats{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+<nav class="navbar">
+  <div class="brand">
+    <div class="logo-wrap">
+      <div class="logo"><span class="dr">Dr.</span><span class="st">stretch</span></div>
+      <div class="logo-underline"></div>
+      <div class="logo-sub">FROM JAPAN</div>
+    </div>
+  </div>
+  <div class="nav-tag">Kalkulator Komisi</div>
+</nav>
+
+<div class="container">
+  <div class="hero">
+    <h1>Perhitungan <span class="accent">Komisi Trainer</span></h1>
+    <p>Upload file detail penjualan &rarr; sistem hitung otomatis Komisi Service, Komisi VIP & THP per trainer.</p>
+  </div>
+
+  <div class="grid">
+    <!-- LEFT: INPUT -->
+    <div>
+      <div class="card" style="margin-bottom:1.4rem">
+        <h2><span class="dot"></span> 1. Upload Master Data</h2>
+        <div class="drop" id="dropMaster">
+          <div class="ic">👥</div>
+          <p>File master <b>(Nama Karyawan &amp; Nama Layanan)</b><br>atau <span class="hl">klik untuk pilih file</span></p>
+        </div>
+        <input type="file" id="fileMaster" accept=".xlsx,.xls" hidden>
+        <div class="filepill" id="pillMaster"></div>
+        <div class="note" style="margin-top:.7rem">
+          Wajib di-upload lebih dulu. File harus punya sheet <b>"Nama Karyawan"</b>
+          (kolom <i>Nama Karyawan</i> &amp; <i>Outlet Default</i>) dan <b>"Nama Layanan"</b>.
+        </div>
+      </div>
+
+      <div class="card">
+        <h2><span class="dot"></span> 2. Upload Penjualan</h2>
+        <div class="drop" id="drop">
+          <div class="ic">📊</div>
+          <p>Seret file <b>detil_penjualan*.xlsx</b><br>atau <span class="hl">klik untuk pilih file</span></p>
+        </div>
+        <input type="file" id="file" accept=".xlsx,.xls" hidden>
+        <div class="filepill" id="pill"></div>
+
+        <div class="params">
+          <div class="subhead">Parameter Komisi Service</div>
+          <div class="field">
+            <label>Gaji Pokok (Rp)</label>
+            <input type="text" id="gajiPokok" value="4.800.000" inputmode="numeric">
+          </div>
+          <div class="field">
+            <label>Variable A — minimal revenue (Rp)</label>
+            <input type="text" id="variableA" value="17.832.320" inputmode="numeric">
+            <div class="hint">Jika revenue service trainer &le; Variable A &rarr; hanya Gaji Pokok</div>
+          </div>
+          <div class="row2">
+            <div class="field">
+              <label>Insentif Service (%)</label>
+              <input type="text" id="rateService" value="30" inputmode="decimal">
+            </div>
+            <div class="field">
+              <label>Pajak (÷)</label>
+              <input type="text" id="taxDiv" value="1.1" inputmode="decimal">
+            </div>
+          </div>
+
+          <div class="subhead">Parameter Komisi VIP</div>
+          <div class="field">
+            <label>Rate Komisi VIP (%)</label>
+            <input type="text" id="rateVip" value="20" inputmode="decimal">
+          </div>
+          <label class="field" style="display:block">
+            <span style="display:block;font-size:.78rem;color:var(--muted);margin-bottom:.3rem;font-weight:600">
+              Jumlah Trainer per Outlet (pembagi VIP)</span>
+          </label>
+          <div class="row3" id="trainerCounts"><!-- diisi JS --></div>
+          <div class="hint">Default = jumlah karyawan di master. Bisa diubah manual sesuai kondisi bulan berjalan.</div>
+
+          <button class="btn btn-primary" id="calc" disabled>⚡ Hitung Komisi</button>
+          <button class="btn btn-ghost" id="reset">Reset</button>
+        </div>
+      </div>
+      <div class="note">
+        <b>Catatan logika:</b> Nama layanan & nama trainer di-<i>split</i> dari kolom <b>Nama Produk</b>;
+        nilai diambil dari <b>Sub Total</b>; hanya transaksi <b>Lunas</b> yang dihitung (Refund/Belum Lunas dikecualikan).
+      </div>
+    </div>
+
+    <!-- RIGHT: RESULTS -->
+    <div class="card">
+      <h2><span class="dot"></span> Hasil Perhitungan</h2>
+      <div id="empty" class="empty">
+        <div class="ic">📈</div>
+        <p>Belum ada data. Upload file penjualan lalu klik <b>Hitung Komisi</b>.</p>
+      </div>
+      <div id="results" style="display:none">
+        <div class="stats" id="stats"></div>
+        <div class="toolbar">
+          <input type="text" id="search" placeholder="🔎 Cari nama trainer...">
+          <select id="filterOutlet"><option value="">Semua Outlet</option></select>
+          <label class="chk"><input type="checkbox" id="onlyActive" checked> Hanya yg ada transaksi</label>
+          <button class="btn btn-ghost btn-sm" id="export">⬇ Export Excel</button>
+        </div>
+        <div class="tablewrap">
+          <table id="tbl">
+            <thead><tr>
+              <th>#</th><th>Nama Trainer</th><th>Outlet</th>
+              <th>Revenue Service</th><th>Insentif Service</th>
+              <th>Komisi VIP</th><th>Gaji Pokok</th><th>THP</th>
+            </tr></thead>
+            <tbody></tbody>
+            <tfoot></tfoot>
+          </table>
+        </div>
+        <div class="vipbox" id="vipbox"></div>
+      </div>
+    </div>
+  </div>
+
+  <footer>Komisi Dr. Stretch &middot; PT. Welsome Nobasu Indonesia</footer>
+</div>
+
+<script>
+/* ====== MASTER DATA (di-upload oleh user, tidak tertanam di kode) ====== */
+let MASTER_KARYAWAN = [];   // [{nama, outlet}]
+let MASTER_LAYANAN  = [];   // ["Nama Layanan", ...]
+let masterLoaded=false, txnLoaded=false;
+
+/* ====== HELPERS ====== */
+const $=id=>document.getElementById(id);
+const fmt=n=>'Rp '+Math.round(n).toLocaleString('id-ID');
+const parseNum=s=>{ if(s==null) return 0; let v=String(s).replace(/[^0-9,-]/g,'').replace(/\./g,'').replace(',','.'); let n=parseFloat(v); return isNaN(n)?0:n; };
+const parseDec=s=>{ if(s==null) return 0; let v=String(s).replace(/[^0-9.,]/g,'').replace(',','.'); let n=parseFloat(v); return isNaN(n)?0:n; };
+function getOutlets(){ return [...new Set(MASTER_KARYAWAN.map(k=>k.outlet))].sort(); }
+function shortOutlet(o){ return o.replace(/^Dr\.?stretch\s*/i,''); }
+
+let rawRows=null, lastResult=null;
+
+/* ====== RENDER TRAINER COUNT INPUTS ====== */
+function renderTrainerCounts(){
+  const counts={}; MASTER_KARYAWAN.forEach(k=>counts[k.outlet]=(counts[k.outlet]||0)+1);
+  const wrap=$('trainerCounts'); wrap.innerHTML='';
+  getOutlets().forEach(o=>{
+    const d=document.createElement('div'); d.className='field'; d.style.margin='0';
+    d.innerHTML=`<label style="font-size:.7rem">${shortOutlet(o)}</label>
+      <input type="text" data-outlet="${o}" class="tcount" value="${counts[o]||0}" inputmode="numeric">`;
+    wrap.appendChild(d);
+  });
+}
+function renderOutletFilter(){
+  const sel=$('filterOutlet'); sel.innerHTML='<option value="">Semua Outlet</option>';
+  getOutlets().forEach(o=>{ const op=document.createElement('option'); op.value=o; op.textContent=shortOutlet(o); sel.appendChild(op); });
+}
+
+/* ====== GATING ====== */
+function maybeEnableCalc(){ $('calc').disabled=!(masterLoaded&&txnLoaded); }
+
+/* ====== MASTER FILE HANDLING ====== */
+const dropMaster=$('dropMaster'), fileMaster=$('fileMaster'), pillMaster=$('pillMaster');
+['dragenter','dragover'].forEach(e=>dropMaster.addEventListener(e,ev=>{ev.preventDefault();dropMaster.classList.add('drag');}));
+['dragleave','drop'].forEach(e=>dropMaster.addEventListener(e,ev=>{ev.preventDefault();dropMaster.classList.remove('drag');}));
+dropMaster.addEventListener('drop',ev=>{ if(ev.dataTransfer.files.length) handleMasterFile(ev.dataTransfer.files[0]); });
+dropMaster.addEventListener('click',()=>fileMaster.click());
+fileMaster.addEventListener('change',e=>{ if(e.target.files.length) handleMasterFile(e.target.files[0]); });
+
+function handleMasterFile(file){
+  const r=new FileReader();
+  r.onload=ev=>{
+    try{
+      const wb=XLSX.read(ev.target.result,{type:'array'});
+      const findSheet=n=>{ const k=wb.SheetNames.find(s=>s.trim().toLowerCase()===n); return k?wb.Sheets[k]:null; };
+      const sk=findSheet('nama karyawan'), sl=findSheet('nama layanan');
+      if(!sk||!sl) throw new Error('Sheet "Nama Karyawan" / "Nama Layanan" tidak ditemukan');
+
+      // --- Nama Karyawan ---
+      const ak=XLSX.utils.sheet_to_json(sk,{header:1,defval:null});
+      let hi=ak.findIndex(row=>row&&row.some(c=>String(c).trim()==='Nama Karyawan'));
+      if(hi<0) hi=0;
+      const hk=ak[hi].map(c=>String(c||'').trim());
+      let ci=hk.indexOf('Nama Karyawan'); if(ci<0) ci=0;
+      let oi=hk.findIndex(h=>/outlet/i.test(h)); if(oi<0) oi=1;
+      const kar=[];
+      for(let i=hi+1;i<ak.length;i++){
+        const row=ak[i]; if(!row) continue;
+        const nama=String(row[ci]||'').trim(); if(!nama) continue;
+        kar.push({nama,outlet:String(row[oi]||'').trim()});
+      }
+
+      // --- Nama Layanan ---
+      const al=XLSX.utils.sheet_to_json(sl,{header:1,defval:null});
+      const lay=[];
+      al.forEach(row=>{
+        if(!row) return;
+        const v=String(row[0]||'').trim();
+        if(!v||v.toLowerCase()==='service'||v.toLowerCase()==='nama layanan') return;
+        lay.push(v);
+      });
+
+      if(!kar.length||!lay.length) throw new Error('Data karyawan/layanan kosong');
+      MASTER_KARYAWAN=kar; MASTER_LAYANAN=lay;
+      renderTrainerCounts(); renderOutletFilter();
+      pillMaster.className='filepill show';
+      pillMaster.innerHTML=`<span class="ok">✓</span> ${file.name} &middot; ${kar.length} karyawan, ${lay.length} layanan`;
+      masterLoaded=true; maybeEnableCalc();
+    }catch(err){
+      pillMaster.className='filepill show';
+      pillMaster.innerHTML=`<span class="err">✗</span> Gagal membaca master: ${err.message}`;
+      masterLoaded=false; MASTER_KARYAWAN=[]; MASTER_LAYANAN=[];
+      renderTrainerCounts(); renderOutletFilter(); maybeEnableCalc();
+    }
+  };
+  r.readAsArrayBuffer(file);
+}
+
+/* ====== TRANSACTION FILE HANDLING ====== */
+const drop=$('drop'), fileInput=$('file'), pill=$('pill');
+['dragenter','dragover'].forEach(e=>drop.addEventListener(e,ev=>{ev.preventDefault();drop.classList.add('drag');}));
+['dragleave','drop'].forEach(e=>drop.addEventListener(e,ev=>{ev.preventDefault();drop.classList.remove('drag');}));
+drop.addEventListener('drop',ev=>{ if(ev.dataTransfer.files.length) handleFile(ev.dataTransfer.files[0]); });
+drop.addEventListener('click',()=>fileInput.click());
+fileInput.addEventListener('change',e=>{ if(e.target.files.length) handleFile(e.target.files[0]); });
+
+function handleFile(file){
+  const r=new FileReader();
+  r.onload=ev=>{
+    try{
+      const wb=XLSX.read(ev.target.result,{type:'array'});
+      const ws=wb.Sheets[wb.SheetNames[0]];
+      const arr=XLSX.utils.sheet_to_json(ws,{header:1,defval:null,raw:true});
+      // cari baris header (mengandung "No Transaksi")
+      let hIdx=arr.findIndex(row=>row && row.some(c=>String(c).trim()==='No Transaksi'));
+      if(hIdx<0){ throw new Error('Header "No Transaksi" tidak ditemukan'); }
+      const header=arr[hIdx].map(c=>String(c||'').trim());
+      const col=name=>header.findIndex(h=>h===name);
+      const cProd=col('Nama Produk'), cSub=col('Sub Total'), cOutlet=col('Outlet'),
+            cStatus=col('Status Pembayaran'), cNo=col('No Transaksi');
+      if(cProd<0||cSub<0||cOutlet<0){ throw new Error('Kolom wajib (Nama Produk / Sub Total / Outlet) tidak lengkap'); }
+      rawRows=[];
+      for(let i=hIdx+1;i<arr.length;i++){
+        const row=arr[i]; if(!row) continue;
+        const no=row[cNo]; if(no==null||String(no).trim()==='') continue;
+        rawRows.push({
+          no:String(no).trim(),
+          produk:String(row[cProd]||'').trim(),
+          subtotal:parseNum(row[cSub]),
+          outlet:String(row[cOutlet]||'').trim(),
+          status:cStatus>=0?String(row[cStatus]||'').trim():'Lunas'
+        });
+      }
+      pill.className='filepill show';
+      pill.innerHTML=`<span class="ok">✓</span> ${file.name} &middot; ${rawRows.length} baris terbaca`;
+      txnLoaded=true; maybeEnableCalc();
+    }catch(err){
+      pill.className='filepill show';
+      pill.innerHTML=`<span class="err">✗</span> Gagal membaca: ${err.message}`;
+      rawRows=null; txnLoaded=false; maybeEnableCalc();
+    }
+  };
+  r.readAsArrayBuffer(file);
+}
+
+/* ====== CALCULATION ====== */
+$('calc').addEventListener('click',calculate);
+function calculate(){
+  if(!rawRows){ return; }
+  const gaji=parseNum($('gajiPokok').value);
+  const varA=parseNum($('variableA').value);
+  const rateSvc=parseDec($('rateService').value)/100;
+  const taxDiv=parseDec($('taxDiv').value)||1.1;
+  const rateVip=parseDec($('rateVip').value)/100;
+  const tcounts={}; document.querySelectorAll('.tcount').forEach(i=>tcounts[i.dataset.outlet]=parseNum(i.value));
+
+  const svcSorted=[...MASTER_LAYANAN].sort((a,b)=>b.length-a.length);
+  const nameSet=new Set(MASTER_KARYAWAN.map(k=>k.nama));
+  const outletOf={}; MASTER_KARYAWAN.forEach(k=>outletOf[k.nama]=k.outlet);
+
+  const svcRev={}, svcCount={}, vipByOutlet={}, activeOutlet={};
+  const seenInvoices=new Set(), outletTxnCounts={};
+  let nLunas=0, nVip=0, nSvc=0, nSkip=0, totalSub=0;
+
+  rawRows.forEach(r=>{
+    if(r.status!=='Lunas') return;
+    nLunas++; totalSub+=r.subtotal;
+    if(!seenInvoices.has(r.no)){
+      seenInvoices.add(r.no);
+      outletTxnCounts[r.outlet] = (outletTxnCounts[r.outlet]||0) + 1;
+    }
+    let svc=null;
+    for(const s of svcSorted){ if(r.produk.startsWith(s)){ svc=s; break; } }
+    if(svc){
+      const trainer=r.produk.slice(svc.length).trim();
+      if(nameSet.has(trainer)){
+        svcRev[trainer]=(svcRev[trainer]||0)+r.subtotal;
+        svcCount[trainer]=(svcCount[trainer]||0)+1;
+        (activeOutlet[r.outlet]=activeOutlet[r.outlet]||new Set()).add(trainer);
+        nSvc++;
+      } else { nSkip++; }
+    } else if(/\bVIP\b|VVIP|Room/i.test(r.produk)){
+      vipByOutlet[r.outlet]=(vipByOutlet[r.outlet]||0)+r.subtotal;
+      nVip++;
+    } else { nSkip++; }
+  });
+
+  // VIP per trainer per outlet
+  const vipPerTrainer={};
+  getOutlets().forEach(o=>{
+    const pool=vipByOutlet[o]||0;
+    const n=tcounts[o]||0;
+    vipPerTrainer[o]= n>0 ? (pool/taxDiv)*rateVip/n : 0;
+  });
+
+  // build per-trainer rows (semua master karyawan)
+  const rows=MASTER_KARYAWAN.map(k=>{
+    const rev=svcRev[k.nama]||0;
+    const insentif= rev>varA ? ((rev-varA)/taxDiv)*rateSvc : 0;
+    const vip=vipPerTrainer[k.outlet]||0;
+    return {
+      nama:k.nama, outlet:k.outlet,
+      revenue:rev, sesi:svcCount[k.nama]||0,
+      insentif, vip, gaji,
+      thp:gaji+insentif+vip,
+      active:(svcCount[k.nama]||0)>0
+    };
+  }).sort((a,b)=>b.thp-a.thp);
+
+  lastResult={rows,vipByOutlet,vipPerTrainer,tcounts,
+    meta:{nLunas,nVip,nSvc,nSkip,totalSub,gaji,varA,rateSvc,taxDiv,rateVip,
+      totalTxn:seenInvoices.size,outletTxnCounts}};
+  render();
+}
+
+/* ====== RENDER RESULTS ====== */
+function render(){
+  if(!lastResult) return;
+  $('empty').style.display='none'; $('results').style.display='block';
+  const m=lastResult.meta;
+  const totIns=lastResult.rows.reduce((s,r)=>s+r.insentif,0);
+  const totVip=lastResult.rows.reduce((s,r)=>s+r.vip,0);
+  const totThp=lastResult.rows.reduce((s,r)=>s+r.thp,0);
+  const nDapat=lastResult.rows.filter(r=>r.insentif>0).length;
+
+  $('stats').innerHTML=renderStats(lastResult.rows, m, $('filterOutlet').value);
+
+  applyFilter();
+
+  // VIP box
+  let vh='<h3>Pool Komisi VIP per Outlet</h3>';
+  getOutlets().forEach(o=>{
+    const pool=lastResult.vipByOutlet[o]||0;
+    const per=lastResult.vipPerTrainer[o]||0;
+    const n=lastResult.tcounts[o]||0;
+    vh+=`<div class="viprow"><span>${shortOutlet(o)} &middot; <span class="badge">${n} trainer</span></span>
+      <span>${fmt(pool)} &rarr; <b style="color:var(--red2)">${fmt(per)}</b>/trainer</span></div>`;
+  });
+  vh+=`<div class="viprow" style="margin-top:.3rem"><span style="color:var(--muted)">
+    Rumus: (Revenue VIP outlet ÷ ${m.taxDiv}) × ${(m.rateVip*100)}% ÷ jumlah trainer</span><span></span></div>`;
+  $('vipbox').innerHTML=vh;
+}
+
+function renderStats(rows, meta, fo=''){
+  const totalTxn = fo ? (meta.outletTxnCounts[fo]||0) : meta.totalTxn;
+  const totIns = rows.reduce((s,r)=>s+r.insentif,0);
+  const totVip = rows.reduce((s,r)=>s+r.vip,0);
+  const totThp = rows.reduce((s,r)=>s+r.thp,0);
+  return `
+    <div class="stat"><div class="l">Transaksi Lunas</div><div class="v">${totalTxn.toLocaleString('id-ID')}</div></div>
+    <div class="stat"><div class="l">Total Insentif Service</div><div class="v red">${fmt(totIns)}</div></div>
+    <div class="stat"><div class="l">Total Komisi VIP</div><div class="v red">${fmt(totVip)}</div></div>
+    <div class="stat"><div class="l">Total THP</div><div class="v">${fmt(totThp)}</div></div>`;
+}
+
+function applyFilter(){
+  if(!lastResult) return;
+  const q=$('search').value.toLowerCase();
+  const fo=$('filterOutlet').value;
+  const onlyActive=$('onlyActive').checked;
+  const rows=lastResult.rows.filter(r=>
+    (!q||r.nama.toLowerCase().includes(q)) &&
+    (!fo||r.outlet===fo) &&
+    (!onlyActive||r.active));
+  const tb=$('tbl').querySelector('tbody'); tb.innerHTML='';
+  rows.forEach((r,i)=>{
+    const tr=document.createElement('tr'); if(!r.active) tr.classList.add('zero');
+    tr.innerHTML=`<td>${i+1}</td>
+      <td>${r.nama}</td>
+      <td><span class="muted">${shortOutlet(r.outlet)}</span></td>
+      <td>${fmt(r.revenue)}<br><span class="badge">${r.sesi} sesi</span></td>
+      <td>${r.insentif>0?fmt(r.insentif):'<span class="muted">—</span>'}</td>
+      <td>${r.vip>0?fmt(r.vip):'<span class="muted">—</span>'}</td>
+      <td><span class="muted">${fmt(r.gaji)}</span></td>
+      <td class="thp">${fmt(r.thp)}</td>`;
+    tb.appendChild(tr);
+  });
+  const sum=k=>rows.reduce((s,r)=>s+r[k],0);
+  $('tbl').querySelector('tfoot').innerHTML=`<tr>
+    <td></td><td>TOTAL (${rows.length})</td><td></td>
+    <td>${fmt(sum('revenue'))}</td><td>${fmt(sum('insentif'))}</td>
+    <td>${fmt(sum('vip'))}</td><td>${fmt(sum('gaji'))}</td>
+    <td class="thp">${fmt(sum('thp'))}</td></tr>`;
+  $('stats').innerHTML = renderStats(rows, lastResult.meta, $('filterOutlet').value);
+}
+['search','filterOutlet','onlyActive'].forEach(id=>$(id).addEventListener('input',applyFilter));
+
+/* ====== EXPORT ====== */
+$('export').addEventListener('click',()=>{
+  if(!lastResult) return;
+  const data=lastResult.rows.map((r,i)=>({
+    'No':i+1,'Nama Trainer':r.nama,'Outlet':r.outlet,
+    'Jumlah Sesi':r.sesi,'Revenue Service':Math.round(r.revenue),
+    'Insentif Service':Math.round(r.insentif),'Komisi VIP':Math.round(r.vip),
+    'Gaji Pokok':Math.round(r.gaji),'THP':Math.round(r.thp)
+  }));
+  const ws=XLSX.utils.json_to_sheet(data);
+  const wb=XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb,ws,'Komisi');
+  // sheet ringkasan VIP
+  const vip=getOutlets().map(o=>({
+    'Outlet':o,'Revenue VIP':Math.round(lastResult.vipByOutlet[o]||0),
+    'Jumlah Trainer':lastResult.tcounts[o]||0,
+    'Komisi VIP/Trainer':Math.round(lastResult.vipPerTrainer[o]||0)
+  }));
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(vip),'Ringkasan VIP');
+  const d=new Date(); const stamp=`${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}`;
+  XLSX.writeFile(wb,`Komisi_DrStretch_${stamp}.xlsx`);
+});
+
+/* ====== RESET ====== */
+$('reset').addEventListener('click',()=>{
+  rawRows=null;lastResult=null;fileInput.value='';txnLoaded=false;
+  pill.className='filepill';maybeEnableCalc();
+  $('results').style.display='none';$('empty').style.display='block';
+});
+
+/* ====== INIT ====== */
+renderTrainerCounts(); renderOutletFilter();
+</script>
+</body>
+</html>
